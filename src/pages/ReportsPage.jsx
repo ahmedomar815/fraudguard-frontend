@@ -36,7 +36,6 @@ export default function ReportsPage() {
 
   return <>
     <PageTitle eyebrow="Risk intelligence" title="Reports & Analytics" description="Turn transaction and case activity into clear trends for faster, better informed decisions." />
-    <div className="demo-note"><span>LIVE API</span> Reporting window: 14 days. Charts use saved transaction and risk records.</div>
     {error&&<div className="api-error" role="alert">{error}</div>}
     <div className="reports-grid"><section className="panel report-chart-panel"><h2>Transaction volume</h2><MiniChart activity={summary?.activity||[]} label="Transaction volume"/></section><section className="panel report-chart-panel"><h2>Suspicious transaction trend</h2><MiniChart activity={summary?.activity||[]} valueKey="suspicious" color="red" label="Suspicious transactions"/></section>
       <section className="panel provider-panel"><h2>Risk distribution</h2>{summary?.riskDistribution?.length?summary.riskDistribution.map(item=><div className="provider-meter" key={item.riskLevel}><div><span>{item.riskLevel}</span><span className="muted-text">{item.count} / {totalRisk?Math.round(item.count/totalRisk*100):0}%</span></div><div className="meter-track"><i className={`meter-${item.riskLevel.toLowerCase()}`} style={{width:`${totalRisk?item.count/totalRisk*100:0}%`}}/></div></div>):<p className="empty-inline">{loading?'Loading risk data…':'No risk assessments are available yet.'}</p>}</section>

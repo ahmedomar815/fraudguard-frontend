@@ -51,7 +51,6 @@ export default function DashboardPage() {
 
   return <>
     <PageTitle eyebrow="Live operations" title="Risk Overview" description="Catch unusual activity early. Track transaction patterns, rising risk, and cases that need attention." />
-    <div className="demo-note"><span>LIVE API</span> Dashboard values are loaded from the FraudGuard backend.</div>
     {error&&<div className="api-error" role="alert">{error}</div>}
     <section className="metrics-grid overview-metrics" aria-label="Transaction summary">
       <MetricCard label="Total Transactions" value={loading?'…':(summary?.totalTransactions??0).toLocaleString()} detail="In the recent reporting period" />

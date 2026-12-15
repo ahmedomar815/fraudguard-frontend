@@ -111,6 +111,7 @@ export async function apiRequest(path, options = {}) {
     }
     throw new ApiError(errorMessage(data, response.status), response.status, data);
   }
+  window.dispatchEvent(new Event('fraudguard:api-data-received'));
   return data;
 }
 

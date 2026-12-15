@@ -29,7 +29,6 @@ export default function TransactionDetailsPage() {
   const score=transaction.riskScore;
   return <>
     <Link className="back-link" to="/transactions">← Back to Transactions</Link>
-    <div className="demo-note"><span>LIVE API</span> Transaction details are loaded from the backend.</div>
     <div className="detail-heading"><h1>{transaction.displayCode}</h1><RiskBadge risk={risk}/><span className="status-pill">{transaction.status}</span><span className="muted-text">{date}</span></div>
     <div className="detail-grid"><div className="detail-main">
       <section className="panel detail-card"><h2>Summary</h2><strong className="detail-amount">{money(transaction.amount)} {transaction.currency}</strong><div className="detail-facts"><div><span>Sender</span><strong className="lime-text">{transaction.sender}</strong></div><div><span>Receiver</span><strong>{transaction.receiver}</strong></div><div><span>Provider</span><strong>{transaction.provider}</strong></div><div><span>Type</span><strong>Wallet transaction</strong></div></div></section>
