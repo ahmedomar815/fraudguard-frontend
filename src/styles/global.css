@@ -272,8 +272,3 @@ button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:tran
 .permission-denied h1{margin:8px 0;font:800 26px Manrope,Arial,sans-serif}
 .permission-denied p{margin:0;color:var(--muted);font-size:15px}
 :root[data-theme="light"] .permission-denied h1,:root[data-theme="white"] .permission-denied h1{color:#252e34}
-.backend-response-toast{position:fixed;top:82px;right:24px;z-index:1000;display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 16px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--green);box-shadow:0 12px 32px rgba(0,0,0,.22);font-size:14px;font-weight:700;animation:backend-toast-in .18s ease-out}
-.backend-response-toast-icon{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:rgba(56,214,139,.14);font-size:14px}
-@keyframes backend-toast-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
-@media(max-width:760px){.backend-response-toast{top:74px;right:12px;left:12px;justify-content:center}}
-@media(prefers-reduced-motion:reduce){.backend-response-toast{animation:none}}
