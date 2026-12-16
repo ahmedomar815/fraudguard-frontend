@@ -20,6 +20,7 @@ function HomeRedirect() {
     ['fraud-cases.read', '/cases'],
     ['customers.read', '/users'],
     ['reports.read', '/reports'],
+    ['staff.manage', '/staff'],
     ['permissions.manage', '/staff'],
   ].find(([permission]) => hasPermission(permission));
   return <Navigate to={home?.[1] || '/settings'} replace />;
@@ -39,7 +40,7 @@ export function AppRouter() {
           <Route path="/users" element={<ProtectedRoute permission="customers.read"><UsersPage /></ProtectedRoute>} />
           <Route path="/reports" element={<ProtectedRoute permission="reports.read"><ReportsPage /></ProtectedRoute>} />
           <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/staff" element={<ProtectedRoute permission="permissions.manage"><StaffManagementPage /></ProtectedRoute>} />
+          <Route path="/staff" element={<ProtectedRoute permission={['staff.manage', 'permissions.manage']}><StaffManagementPage /></ProtectedRoute>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

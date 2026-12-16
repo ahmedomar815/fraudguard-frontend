@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import PageTitle from '../components/PageTitle.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
+import TablePagination from '../components/TablePagination.jsx';
 import {
   createStaffAccount, createStaffRole, deleteStaffRole, getPermissionCatalog,
   getStaffRoles, getStaffUsers, updateRolePermissions, updateStaffAccount,
@@ -20,6 +21,7 @@ const permissionLabels = {
 };
 
 const emptyAccount = { fullName: '', email: '', nationalId: '', phoneNumber: '', password: '', roleName: '' };
+const staffPageSize = 25;
 
 export default function StaffManagementPage() {
   const { hasPermission } = useAuth();
@@ -29,6 +31,8 @@ export default function StaffManagementPage() {
   const [roles, setRoles] = useState([]);
   const [permissions, setPermissions] = useState([]);
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [staffTotalCount, setStaffTotalCount] = useState(0);
   const [account, setAccount] = useState(emptyAccount);
   const [editing, setEditing] = useState(null);
   const [selectedRoles, setSelectedRoles] = useState([]);
@@ -46,12 +50,13 @@ export default function StaffManagementPage() {
     setError('');
     try {
       const tasks = [
-        canManageStaff ? getStaffUsers({ search }) : Promise.resolve({ items: [] }),
-        canManagePermissions ? getStaffRoles() : Promise.resolve([]),
+        canManageStaff ? getStaffUsers({ page, pageSize: staffPageSize, search }) : Promise.resolve({ items: [], totalCount: 0 }),
+        (canManagePermissions || canManageStaff) ? getStaffRoles() : Promise.resolve([]),
         canManagePermissions ? getPermissionCatalog() : Promise.resolve([]),
       ];
       const [staffResult, roleResult, permissionResult] = await Promise.all(tasks);
       setStaff(staffResult.items || []);
+      setStaffTotalCount(staffResult.totalCount || 0);
       setRoles(roleResult || []);
       setPermissions(permissionResult || []);
       setActiveRole(current => (roleResult || []).some(role => role.name === current)
@@ -61,16 +66,16 @@ export default function StaffManagementPage() {
     } finally {
       setLoading(false);
     }
-  }, [canManagePermissions, canManageStaff, search]);
+  }, [canManagePermissions, canManageStaff, page, search]);
 
   useEffect(() => { loadData(); }, [loadData]);
 
   const chosenRole = useMemo(() => roles.find(role => role.name === activeRole), [roles, activeRole]);
   useEffect(() => { setRolePermissions(chosenRole?.permissions || []); }, [chosenRole]);
 
-  if (!canManagePermissions) {
+  if (!canManagePermissions && !canManageStaff) {
     return <><PageTitle eyebrow="Access control" title="Team & Permissions" description="Staff access and role permissions are managed by authorized administrators." />
-      <div className="api-error" role="alert">You need the permissions.manage permission to open this page.</div></>;
+      <div className="api-error" role="alert">You need staff.manage or permissions.manage to open this page.</div></>;
   }
 
   const toggleValue = (values, setValues, value) => setValues(current =>
@@ -93,7 +98,7 @@ export default function StaffManagementPage() {
 
   async function submitAccount(event) {
     event.preventDefault();
-    if (editing && selectedRoles.length === 0) {
+    if (editing && canManagePermissions && selectedRoles.length === 0) {
       setError('Assign at least one role to this staff member.');
       return;
     }
@@ -105,7 +110,9 @@ export default function StaffManagementPage() {
           nationalId: account.nationalId,
           phoneNumber: account.phoneNumber,
         });
-        await updateStaffRoles(editing.id, selectedRoles);
+        if (canManagePermissions) {
+          await updateStaffRoles(editing.id, selectedRoles);
+        }
       }, 'Staff account updated.');
       if (!saved) return;
     } else {
@@ -129,8 +136,6 @@ export default function StaffManagementPage() {
     setNotice(''); setError('');
   }
 
-  const roleUseCount = name => staff.filter(member => member.roles?.includes(name)).length;
-
   return <>
     <PageTitle eyebrow="Access control" title="Team & Permissions" description="Build your team, shape role access, and keep every account aligned with its responsibilities." />
     {error && <div className="api-error" role="alert">{error}</div>}
@@ -145,22 +150,23 @@ export default function StaffManagementPage() {
           <label>National ID<input className="control" type="text" inputMode="numeric" autoComplete="off" required minLength="14" maxLength="14" pattern="[0-9]{14}" title="Enter exactly 14 digits." value={account.nationalId} onChange={event => setAccount({ ...account, nationalId: event.target.value.replace(/\D/g, '').slice(0, 14) })} /><small>Enter exactly 14 digits.</small></label>
           <label>Phone number<input className="control" type="tel" autoComplete="tel" required minLength="7" maxLength="20" value={account.phoneNumber} onChange={event => setAccount({ ...account, phoneNumber: event.target.value })} placeholder="e.g. +20 10 1234 5678" /><small>Add a country code when needed.</small></label>
           {!editing && <label>Temporary password<input className="control" type="password" required minLength="12" autoComplete="new-password" value={account.password} onChange={event => setAccount({ ...account, password: event.target.value })} /><small>At least 12 characters. Share it with the staff member securely.</small></label>}
-          {editing ? <fieldset className="permission-checks"><legend>Assigned roles</legend>{roles.map(role => <label key={role.id}><input type="checkbox" checked={selectedRoles.includes(role.name)} onChange={() => toggleValue(selectedRoles, setSelectedRoles, role.name)} />{role.name}</label>)}</fieldset>
+          {editing ? canManagePermissions ? <fieldset className="permission-checks"><legend>Assigned roles</legend>{roles.map(role => <label key={role.id}><input type="checkbox" checked={selectedRoles.includes(role.name)} onChange={() => toggleValue(selectedRoles, setSelectedRoles, role.name)} />{role.name}</label>)}</fieldset>
+            : <p className="muted-text">Current roles: {editing.roles?.join(', ') || 'None'}. Only a role administrator can change role assignments.</p>
             : <label>Initial role<select className="control" required value={account.roleName} onChange={event => setAccount({ ...account, roleName: event.target.value })}><option value="" disabled>Select a role</option>{roles.map(role => <option key={role.id} value={role.name}>{role.name}</option>)}</select></label>}
           <div className="staff-form-actions"><button className="button button-lime" disabled={busy || roles.length === 0}>{busy ? 'Saving…' : editing ? 'Save account' : 'Create account'}</button>{editing && <button type="button" className="button button-dark" onClick={() => { setEditing(null); setAccount(emptyAccount); setSelectedRoles([]); }}>Cancel</button>}</div>
         </form>
       </section>
 
       <section className="panel table-panel staff-table-panel">
-        <div className="staff-panel-heading"><div><h2>Staff accounts</h2><p>Manage access for analysts and administrators.</p></div><input className="control search-control" value={search} onChange={event => setSearch(event.target.value)} placeholder="Search staff" aria-label="Search staff accounts" /></div>
+        <div className="staff-panel-heading"><div><h2>Staff accounts</h2><p>Manage access for analysts and administrators.</p></div><input className="control search-control" value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} placeholder="Search staff" aria-label="Search staff accounts" /></div>
         <div className="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>National ID</th><th>Phone number</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>
           {staff.map(member => <tr key={member.id}><td>{member.fullName}</td><td>{member.email}</td><td>{member.nationalId || '—'}</td><td>{member.phoneNumber || '—'}</td><td>{member.roles?.join(', ') || 'No role'}</td><td><span className="status-pill">{member.status}</span></td><td><div className="staff-row-actions"><button className="button button-dark" onClick={() => beginEdit(member)}>Edit</button><button className={`button ${member.status === 'active' ? 'button-outline-red' : 'button-dark'}`} disabled={busy} onClick={() => runAction(() => updateStaffStatus(member.id, member.status === 'active' ? 'disabled' : 'active'), member.status === 'active' ? 'Staff account disabled.' : 'Staff account enabled.')}>{member.status === 'active' ? 'Disable' : 'Enable'}</button></div></td></tr>)}
         </tbody></table>{!loading && staff.length === 0 && <div className="empty-result">No staff accounts found.</div>}</div>
-        <div className="table-footer">{loading ? 'Loading staff accounts…' : `${staff.length} staff account${staff.length === 1 ? '' : 's'}`}</div>
+        <TablePagination page={page} pageSize={staffPageSize} totalCount={staffTotalCount} itemCount={staff.length} label="staff accounts" loading={loading} onPageChange={setPage} />
       </section>
     </>}
 
-    <div className="staff-role-grid">
+    {canManagePermissions && <div className="staff-role-grid">
       <section className="panel staff-panel">
         <div className="staff-panel-heading"><div><h2>Create a role</h2><p>Choose the permissions this role needs.</p></div></div>
         <form onSubmit={async event => { event.preventDefault(); const saved = await runAction(() => createStaffRole({ name: roleName, permissions: newRolePermissions }), 'Role created.'); if (saved) { setRoleName(''); setNewRolePermissions([]); } }}>
@@ -175,11 +181,11 @@ export default function StaffManagementPage() {
         <label className="staff-field">Select role<select className="control" value={activeRole} onChange={event => setActiveRole(event.target.value)}>{roles.map(role => <option key={role.id} value={role.name}>{role.name}</option>)}</select></label>
         {activeRole && <>
           <fieldset className="permission-checks"><legend>Permissions</legend>{permissions.map(permission => <label key={permission}><input type="checkbox" checked={rolePermissions.includes(permission)} onChange={() => toggleValue(rolePermissions, setRolePermissions, permission)} />{permissionLabels[permission] || permission}</label>)}</fieldset>
-          <div className="staff-form-actions"><button className="button button-lime" disabled={busy} onClick={() => runAction(() => updateRolePermissions(activeRole, rolePermissions), 'Role permissions updated.')}>Save permissions</button>{activeRole.toLowerCase() !== 'superadmin' && <button className="button button-outline-red" disabled={busy || roleUseCount(activeRole) > 0} title={roleUseCount(activeRole) ? 'Remove this role from staff before deleting it.' : 'Delete this role'} onClick={() => runAction(() => deleteStaffRole(activeRole), 'Role deleted.')}>Delete role</button>}</div>
+          <div className="staff-form-actions"><button className="button button-lime" disabled={busy} onClick={() => runAction(() => updateRolePermissions(activeRole, rolePermissions), 'Role permissions updated.')}>Save permissions</button>{activeRole.toLowerCase() !== 'superadmin' && <button className="button button-outline-red" disabled={busy} title="Delete this role if it is not assigned to a staff account." onClick={() => runAction(() => deleteStaffRole(activeRole), 'Role deleted.')}>Delete role</button>}</div>
           {activeRole.toLowerCase() === 'superadmin' && <p className="muted-text">SuperAdmin must keep all system permissions; the backend enforces this.</p>}
-          {roleUseCount(activeRole) > 0 && <p className="muted-text">This role is assigned to {roleUseCount(activeRole)} staff account(s), so it cannot be deleted yet.</p>}
+          <p className="muted-text">A role cannot be deleted while it is assigned to staff; the backend checks this before deletion.</p>
         </>}
       </section>
-    </div>
+    </div>}
   </>;
 }

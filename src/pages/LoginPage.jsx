@@ -23,7 +23,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       await login(email.trim(), password, rememberMe);
-      const destination = location.state?.from?.pathname || '/overview';
+      const destination = location.state?.from?.pathname || '/';
       navigate(destination, { replace: true });
     } catch (requestError) {
       setError(requestError.message || 'Unable to sign in. Check your credentials and try again.');

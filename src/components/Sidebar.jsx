@@ -7,21 +7,22 @@ const links = [
   ['⚑', 'Fraud Cases', '/cases', 'fraud-cases.read'],
   ['♙', 'Users', '/users', 'customers.read'],
   ['▤', 'Reports', '/reports', 'reports.read'],
-  ['♙', 'Staff & Roles', '/staff', 'permissions.manage'],
+  ['♙', 'Staff & Roles', '/staff', ['staff.manage', 'permissions.manage']],
   ['⚙', 'Settings', '/settings', null],
 ];
 
 export default function Sidebar() {
   const navigate = useNavigate();
   const { user, logout, hasPermission } = useAuth();
-  const visibleLinks = links.filter(([, , , permission]) => !permission || hasPermission(permission));
+  const visibleLinks = links.filter(([, , , permission]) => !permission ||
+    (Array.isArray(permission) ? permission.some(hasPermission) : hasPermission(permission)));
   async function handleLogout() {
     try { await logout(); }
     finally { navigate('/login', { replace: true }); }
   }
   return (
     <aside className="sidebar">
-      <NavLink className="brand" to="/overview" aria-label="FraudGuard overview">
+      <NavLink className="brand" to="/" aria-label="FraudGuard home">
         <span className="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 3 34 8v10c0 9-6 15-14 19C12 33 6 27 6 18V8z"/><path d="M13 20h14M15 15h10M15 25h10"/><path d="m16 29 4-4 4 4"/></svg></span>
         <span>Fraud<span>Guard</span></span>
       </NavLink>
